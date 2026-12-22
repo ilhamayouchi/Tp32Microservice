@@ -1,0 +1,57 @@
+Test local réel : Eureka, Gateway, client et car, avec H2 en mémoire en remplacement de MySQL.
+Services Eureka : GATEWAY, SERVICE-CAR, SERVICE-CLIENT
+GET /SERVICE-CLIENT/api/client (HTTP 200)
+[
+  {
+    "id": 1,
+    "nom": "Amine SAFI",
+    "age": 23.0
+  },
+  {
+    "id": 2,
+    "nom": "Amal ALAOUI",
+    "age": 22.0
+  },
+  {
+    "id": 3,
+    "nom": "Samir RAMI",
+    "age": 22.0
+  }
+]
+GET /SERVICE-CAR/api/car (HTTP 200)
+[
+  {
+    "id": 1,
+    "brand": "Renault",
+    "model": "Clio",
+    "matricue": "12345-A-6",
+    "client": {
+      "id": 1,
+      "nom": "Amine SAFI",
+      "age": 23.0
+    }
+  },
+  {
+    "id": 2,
+    "brand": "Dacia",
+    "model": "Logan",
+    "matricue": "23456-B-6",
+    "client": {
+      "id": 2,
+      "nom": "Amal ALAOUI",
+      "age": 22.0
+    }
+  },
+  {
+    "id": 3,
+    "brand": "Toyota",
+    "model": "Yaris",
+    "matricue": "34567-C-6",
+    "client": {
+      "id": 3,
+      "nom": "Samir RAMI",
+      "age": 22.0
+    }
+  }
+]
+SUCCÈS : les voitures contiennent leurs clients obtenus via le Gateway.

@@ -1,0 +1,98 @@
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-tp-root-local}
+      MYSQL_DATABASE: clientservicedb
+      MYSQL_USER: tp_app
+      MYSQL_PASSWORD: ${MYSQL_APP_PASSWORD:-tp-app-local}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks: [microservices-network]
+    restart: unless-stopped
+
+  eureka-server:
+    build: ../server_eureka
+    ports:
+      - "127.0.0.1:${EUREKA_PORT:-8761}:8761"
+    environment:
+      EUREKA_HOSTNAME: eureka-server
+    networks: [microservices-network]
+    restart: unless-stopped
+
+  gateway-service:
+    build: ../gateway
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8888}:8888"
+    depends_on:
+      eureka-server:
+        condition: service_started
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+    networks: [microservices-network]
+    restart: unless-stopped
+
+  client-service:
+    build: ../client
+    ports:
+      - "127.0.0.1:${CLIENT_PORT:-8088}:8081"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      DB_URL: jdbc:mysql://mysql:3306/clientservicedb?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USER: tp_app
+      DB_PASSWORD: ${MYSQL_APP_PASSWORD:-tp-app-local}
+    networks: [microservices-network]
+    restart: unless-stopped
+
+  car-service:
+    build: ../car
+    ports:
+      - "127.0.0.1:${CAR_PORT:-8089}:8082"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+      gateway-service:
+        condition: service_started
+      client-service:
+        condition: service_started
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      CLIENT_BASE_URL: http://gateway-service:8888/SERVICE-CLIENT
+      DB_URL: jdbc:mysql://mysql:3306/carservicedb?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USER: tp_app
+      DB_PASSWORD: ${MYSQL_APP_PASSWORD:-tp-app-local}
+    networks: [microservices-network]
+    restart: unless-stopped
+
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    ports:
+      - "127.0.0.1:${PHPMYADMIN_PORT:-8091}:80"
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [microservices-network]
+    restart: unless-stopped
+
+networks:
+  microservices-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
